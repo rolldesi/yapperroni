@@ -295,14 +295,15 @@ final class Recorder {
         systemTap.stop()
         if micArmed {
             engine.inputNode.removeTap(onBus: 0)
-            // Disable voice processing immediately so AirPods switch back to
-            // A2C (music) profile now, not after the grace period.
-            let input = engine.inputNode
-            if input.isVoiceProcessingEnabled {
-                do { try input.setVoiceProcessingEnabled(false) }
-                catch { Log.write("audio   could not release voice processing on stop: \(error.localizedDescription)") }
-            }
             engine.stop()
+            // A stopped engine still holds its VP unit, which keeps ducking
+            // other apps' audio. Replacing the engine drops the unit and
+            // restores full volume immediately — setVoiceProcessingEnabled(false)
+            // fails with -10849 on a recently-stopped engine.
+            if engine.inputNode.isVoiceProcessingEnabled {
+                replaceEngine("release voice processing")
+                Log.write("audio   released voice processing (other apps back to full volume)")
+            }
         }
 
         // Deliberately NOT clearing the converters and formats: a tap callback

@@ -205,11 +205,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         targetApp = NSWorkspace.shared.frontmostApplication
         targetAppName = targetApp?.localizedName ?? "?"
 
-        // Room and Call are the dictation recorder with the computer's audio
-        // added. Voice processing is off for them whatever Personal says: it
-        // ducks every other app, and the call being recorded is one of them.
+        // Voice processing is off for every mode: it ducks every other
+        // app's audio (music, calls) for the entire recording, and macOS
+        // does not reliably restore volume afterwards. Whisper handles
+        // background noise without VP.
         do {
-            try recorder.start(voiceIsolation: mode == nil && settings.voiceIsolation,
+            try recorder.start(voiceIsolation: false,
                                computerAudio: mode == nil ? nil : .everything)
         } catch {
             Log.write("press   recorder failed: \(error)")
